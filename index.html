@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Rabbit Rescue Demographics</title>
+  <script src="https://d3js.org/d3.v3.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Nunito', Arial, sans-serif;
+      background: #FFF7EF;
+      margin: 0;
+      color: #6C6845;
+    }
+
+    nav {
+      background: #6C6845;
+      color: white;
+      padding: 8px 18px;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      margin: 0 6px;
+    }
+
+    nav a:hover { text-decoration: underline; }
+
+    #visualization,
+    #documentation,
+    #video {
+      scroll-margin-top: 90px;
+    }
+
+    .page {
+      max-width: 1400px;
+      margin: 100px auto 0 auto;
+      padding: 0 24px;
+      transform: translateX(-70px);
+    }
+
+    #visualization .page {
+      zoom: .8;
+    }
+    .section-page {
+      width: calc(100vw - 120px);
+      max-width: 1800px;
+      margin: 0 auto;
+      padding: 60px 0;
+    }
+
+    .doc-container {
+      max-width: 1200px;
+    }
+
+    .top-section {
+      display: grid;
+      grid-template-columns: 1fr 620px;
+      gap: 40px;
+      align-items: end;
+      margin-bottom: 35px;
+    }
+
+    h1 {
+      color: #C95D29;
+      font-size: 48px;
+      margin: 0 0 4px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    h2 {
+      color: #C95D29;
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    h3 { color: #C95D29; }
+
+    .subtitle {
+      margin: 8px 0 0;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .stat {
+      background: #E2E0D1;
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .stat-number {
+      color: #C95D29;
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 240px 700px 520px;
+      gap: 48px;
+      align-items: start;
+    }
+    .chart-block {
+      min-width: 0;
+}
+}
+    .dashboard .panel {
+      background:#F8D8C8;
+      border-radius: 14px;
+      padding: 18px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .panel h3,
+    .chart-block h3 {
+      color: #C95D29;
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .question {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      margin-top: 14px;
+      margin-bottom: 5px;
+      font-weight: 800;
+    }
+
+    select {
+      width: 100%;
+      padding: 7px;
+      font-size: 15px;
+      font-family: 'Nunito', Arial, sans-serif;
+    }
+
+    .note {
+      margin-top: 18px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: #FFF7EF;
+      padding: 12px;
+      border-radius: 10px;
+    }
+
+    .note strong { font-weight: 800; }
+    .note .sub-bold { font-weight: 700; }
+
+    .bar {
+      opacity: 0.9;
+      transition: opacity 0.2s ease;
+    }
+
+    .bar:hover {
+      opacity: 1;
+      stroke: #333;
+      stroke-width: 1px;
+      cursor: pointer;
+    }
+
+    .axis path,
+    .axis line {
+      fill: none;
+      stroke: #6C6845;
+      shape-rendering: crispEdges;
+    }
+
+    .axis text {
+      font-size: 12px;
+      fill: #6C6845;
+      font-family: 'Nunito', Arial, sans-serif;
+    }
+
+    .legend text {
+      font-size: 12px;
+      fill: #6C6845;
+      font-family: 'Nunito', Arial, sans-serif;
+      font-weight: 700;
+    }
+
+    #tooltip {
+      position: absolute;
+      background: white;
+      border: 1px solid #E2E0D1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      pointer-events: none;
+      display: none;
+      max-width: 280px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      color: #6C6845;
+    }
+
+    .doc-container h1 {
+      font-size: 48px;
+      color: #C95D29;
+      margin-bottom: 10px;
+    }
+
+    .doc-container h2 {
+      color: #6C6845;
+      margin-top: 38px;
+      margin-bottom: 12px;
+      font-size: 22px;
+    }
+
+    .doc-container h3 {
+      color: #C95D29;
+      margin-top: 0;
+      font-size: 22px;
+    }
+
+    .doc-container p {
+      max-width: 1400px;
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    .doc-image {
+      width: 100%;
+      max-width: 500px;
+      margin: 15px 20 30px 0;
+      border-radius: 12px;
+      border: 1px solid #E2E0D1;
+    }
+
+    .video-placeholder {
+      background: #E2E0D1;
+      border-radius: 14px;
+      padding: 30px;
+      max-width: 850px;
+      margin-top: 20px;
+    }
+
+    .evidence-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+}
+
+    .doc-image {
+      width: 100%;
+      max-width: 450px;
+}
+.dashboard > .panel {
+  background-color: #F8D8C8 !important;
+  border-radius: 14px !important;
+  padding: 18px !important;
+}
+select option:hover {
+  background-color: #C95D29;
+  color: white;
+}
+
+select {
+  accent-color: #C95D29;
+}
+  </style>
+</head>
+
+<body>
+
+<nav>
+  | <a href="#visualization">Visualization</a> |
+  <a href="#documentation">Documentation</a> |
+  <a href="#video">Video</a> |
+</nav>
+
+<div id="visualization">
+  <div class="page">
+
+    <div class="top-section">
+      <div>
+        <h1>RABBIT RESCUE DEMOGRAPHICS</h1>
+        <h2>Delane Sheets</h2>
+        <div class="subtitle">Comparing rabbit age groups, breeds, and bonded status across three rescue states.</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-number" id="totalCount">0</div>
+          <div class="stat-label">Rabbits Shown</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-number" id="topAge">-</div>
+          <div class="stat-label">Most Common Age Group</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-number" id="topState">-</div>
+          <div class="stat-label">Most Common State</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard">
+
+      <div class="panel">
+        <h3>Filters</h3>
+
+        <label>Sex</label>
+        <select id="sexFilter">
+          <option value="All">All</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+
+        <label>Breed</label>
+        <select id="breedFilter">
+          <option value="All">All</option>
+        </select>
+
+        <div class="note">
+          <strong>Age Groups:</strong><br>
+          <span class="sub-bold">Baby:</span> 0–6 months<br>
+          <span class="sub-bold">Young:</span> 7–12 months<br>
+          <span class="sub-bold">Adult:</span> 1–5 years<br>
+          <span class="sub-bold">Senior:</span> 6+ years
+        </div>
+
+        <div class="note">
+          <strong>Data Sources:</strong><br>
+          <span class="sub-bold">1:</span> Indiana House Rabbit Society<br>
+          <span class="sub-bold">2:</span> Columbus House Rabbit Society<br>
+          <span class="sub-bold">3:</span> Wisconsin House Rabbit Society
+        </div>
+      </div>
+
+      <div class="chart-block">
+        <h3>Age Groups by State</h3>
+        <div class="question">What age groups appear most common?</div>
+        <svg id="ageChart" width="700" height="455"></svg>
+      </div>
+
+      <div class="chart-block">
+        <h3>Bonded Status by State</h3>
+        <div class="question">What bonded status appears most common?</div>
+        <svg id="bondedChart" width="520" height="455"></svg>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="documentation">
+  <div class="section-page">
+    <div class="doc-container">
+      <h1>Documentation</h1>
+      <h3>My Data Visualization Journey</h3>
+
+      <h2>Design Process</h2>
+      <p>
+        I knew right away that I wanted to connect this data visualization project to my capstone. My capstone centers around connecting rabbit owners and adopters to local nonprofit rabbit rescues. Within my app prototype, I have an adoptable rabbits screen connected to the IHRS. By comparing the rabbits within the Indiana House Rabbit Society to the rabbits at the Columbus and Wisconsin House Rabbit Societies, I am able to show how many rabbits are overlooked in Indiana. 
+      </p>
+      <p>
+        I decided to focus on three states in order to show a better comparison. I wanted to explore the attributes such as age groups, breed, sex, and bonded status. I initially considered putting everything into one chart while including trend lines and textured bars, but it quickly became overwhelming. Instead, I decided to separate the data into two main comparisons: age groups by state and bonded status by state. This made the patterns easier to read, as well as more visually intriguing. 
+      </p>
+      <p>
+        I then decided to add filters for sex and breed so that users could interact with the data rather than viewing a static chart. Throughout this process, I iterated on layout and spacing to make the design feel balanced and easier to understand.
+      </p>
+
+      <p><strong>Original Sketch:</strong></p>
+      <img src="images/sketch.jpg" alt="Original sketch of visualization layout" class="doc-image">
+
+      <h2>Rationale of Design Choices</h2>
+      <p>
+        I decided to use the color palette within my capstone project for consistency. I also love how the nature-inspired hues give off a friendly and calming feeling. The orange and greens help distinguish the categories as well. I decided to make the bars ordered using light to dark variation, which helps separate the categories visually. The spacing between the bars helps with this as well.
+      </p>
+      <p>
+        I ended up choosing grouped bar charts because they allow for an easy comparison across the states while still showing variation within each category. The filter panel is placed on the left as the main interaction point. The charts and summary cards update based on selected filters as well. In addition to this, the summary cards are used as quick summaries of the visualization while the user is clicking through, which allows for an easy understanding. I also decided to implement a hover tool that reiterates the age groups and shows a list of rabbit names. This addition to my design makes it feel more personalized and realistic. I also decided to include a smooth transition when filters are applied so that the data changes feel more natural and pleasing. 
+      </p>
+
+      <h2>Discovery</h2>
+      <p>
+        The main question I explored was: <strong>What patterns exist among adoptable rabbits across different rescue states? </strong>
+      </p>
+      <p>
+        One clear finding is that adult rabbits are the most common age group across all states. I also found that between these three rabbit societies, the Indiana House Rabbit Society has the most rabbits who need homes. 
+      </p>
+      <p>
+        Most of the rabbits are not bonded, but this can change when filtering by breed or sex. As for the breeds, the most common breed is mixed rabbits. This isn’t a surprise, considering so many breeders keep mixing the genetics of rabbits, which sadly isn’t stopping. As for the second highest breed, these are lionheads, and the third highest breed are rex’s. Another finding is that there are more female rabbits within this dataset than male. 
+      </p>
+      <p>
+        By using the filters, it is easier to explore smaller subsets of the data and see how specific breeds or categories differ from the overall trends.
+      </p>
+
+      <p><strong>Evidence:</strong></p>
+      <div class="evidence-row">
+      <img src="images/finding1.jpg" alt="Screenshot showing overall rabbit demographics" class="doc-image"> 
+      <img src="images/finding2.jpg" alt="Screenshot showing filtered rabbit demographics" class="doc-image">
+    </div>
+  </div>
+</div>
+
+<div id="video">
+  <div class="section-page">
+    <div class="doc-container">
+      <h1>Video</h1>
+      <h3>Project Walkthrough</h3>
+
+      <iframe width="800" height="450"
+      src="https://www.youtube.com/embed/oGOrxC6f35o"
+      frameborder="0"
+      allowfullscreen>
+      </iframe>
+      
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+var ageGroups = ["Baby", "Young", "Adult", "Senior"];
+var bondedGroups = ["Not Bonded", "Bonded"];
+
+var ageColor = d3.scale.ordinal()
+  .domain(ageGroups)
+  .range(["#F8D8C8", "#C95D29", "#E2E0D1", "#6C6845"]);
+
+var bondedColor = d3.scale.ordinal()
+  .domain(bondedGroups)
+  .range(["#E2E0D1", "#6C6845"]);
+
+var tooltip = d3.select("#tooltip");
+
+function clean(value) {
+  return value ? value.trim() : "";
+}
+
+function getField(row, targetName) {
+  for (var key in row) {
+    if (key && key.trim() === targetName) {
+      return row[key];
+    }
+  }
+  return "";
+}
+
+d3.csv("rabbits.csv", function(data) {
+
+  data.forEach(function(d) {
+    d.Name = clean(getField(d, "Name"));
+    d.Breed = clean(getField(d, "Breed"));
+    d.Sex = clean(getField(d, "Sex"));
+    d.State = clean(getField(d, "State"));
+    d.AgeGroup = clean(getField(d, "AgeGroup"));
+    d.Bonded = clean(getField(d, "Bonded"));
+  });
+
+  var breeds = d3.set(data.map(function(d) { return d.Breed; })).values().sort();
+
+  breeds.forEach(function(breed) {
+    if (breed !== "") {
+      d3.select("#breedFilter")
+        .append("option")
+        .attr("value", breed)
+        .text(breed);
+    }
+  });
+
+  function update() {
+    var filterSex = d3.select("#sexFilter").property("value");
+    var filterBreed = d3.select("#breedFilter").property("value");
+
+    var filtered = data.filter(function(d) {
+      return (filterSex === "All" || d.Sex === filterSex) &&
+             (filterBreed === "All" || d.Breed === filterBreed);
+    });
+
+    updateStats(filtered);
+    drawGroupedChart("#ageChart", filtered, ageGroups, "AgeGroup", ageColor, 700, 455, "Number of Rabbits");
+    drawBondedChart(filtered);
+  }
+
+  function updateStats(filtered) {
+    d3.select("#totalCount").text(filtered.length);
+
+    var ageCounts = d3.nest()
+      .key(function(d) { return d.AgeGroup; })
+      .rollup(function(v) { return v.length; })
+      .entries(filtered);
+
+    var stateCounts = d3.nest()
+      .key(function(d) { return d.State; })
+      .rollup(function(v) { return v.length; })
+      .entries(filtered);
+
+    d3.select("#topAge").text(ageCounts.length ? ageCounts.sort(function(a,b){ return b.values - a.values; })[0].key : "-");
+    d3.select("#topState").text(stateCounts.length ? stateCounts.sort(function(a,b){ return b.values - a.values; })[0].key : "-");
+  }
+
+  function drawBondedChart(filtered) {
+    var bondedData = filtered.map(function(d) {
+      var copy = {};
+      for (var key in d) copy[key] = d[key];
+      copy.BondedLabel = d.Bonded === "1" ? "Bonded" : "Not Bonded";
+      return copy;
+    });
+
+    drawGroupedChart("#bondedChart", bondedData, bondedGroups, "BondedLabel", bondedColor, 520, 455, "Number of Rabbits");
+  }
+
+  function drawGroupedChart(svgID, filtered, groups, groupField, colorScale, svgWidth, svgHeight, yLabel) {
+    var svg = d3.select(svgID);
+    svg.selectAll("*").remove();
+
+    var margin = {top: 35, right: 130, bottom: 55, left: 60},
+        width = svgWidth - margin.left - margin.right,
+        height = svgHeight - margin.top - margin.bottom;
+
+    var g = svg.append("g")
+      .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+    var x0 = d3.scale.ordinal().rangeRoundBands([0, width], 0.22);
+    var x1 = d3.scale.ordinal();
+    var y = d3.scale.linear().range([height, 0]);
+
+    var nested = d3.nest()
+      .key(function(d) { return d.State; })
+      .entries(filtered);
+
+    nested.forEach(function(state) {
+      state.groupValues = groups.map(function(group) {
+        var rabbits = state.values.filter(function(d) { return d[groupField] === group; });
+        return {
+          group: group,
+          count: rabbits.length,
+          state: state.key,
+          names: rabbits.map(function(d) { return d.Name; }).filter(function(n) { return n !== ""; })
+        };
+      });
+    });
+
+    var states = nested.map(function(d) { return d.key; });
+
+    x0.domain(states);
+    x1.domain(groups).rangeRoundBands([0, x0.rangeBand()], 0.25);
+
+    var maxValue = d3.max(nested, function(d) {
+      return d3.max(d.groupValues, function(a) { return a.count; });
+    }) || 1;
+
+    var topValue = Math.ceil(maxValue / 5) * 5;
+    if (topValue === 0) topValue = 1;
+
+    y.domain([0, topValue]);
+
+    var tickStep = Math.max(1, topValue / 5);
+
+    g.append("g")
+      .attr("class", "x axis")
+      .attr("transform", "translate(0," + height + ")")
+      .call(d3.svg.axis().scale(x0).orient("bottom"));
+
+    g.append("g")
+      .attr("class", "y axis")
+      .call(d3.svg.axis()
+        .scale(y)
+        .orient("left")
+        .tickValues(d3.range(0, topValue + tickStep, tickStep))
+        .tickFormat(d3.format("d"))
+      )
+      .append("text")
+      .attr("transform", "rotate(-90)")
+      .attr("y", -45)
+      .attr("x", -height / 2)
+      .style("text-anchor", "middle")
+      .style("font-size", "13px")
+      .style("fill", "#6C6845")
+      .text(yLabel);
+
+    g.append("text")
+      .attr("x", width / 2)
+      .attr("y", height + 42)
+      .style("text-anchor", "middle")
+      .style("font-size", "13px")
+      .style("fill", "#6C6845")
+      .text("State");
+
+    var state = g.selectAll(".state")
+      .data(nested)
+      .enter().append("g")
+      .attr("transform", function(d) { return "translate(" + x0(d.key) + ",0)"; });
+
+    state.selectAll("rect")
+      .data(function(d) { return d.groupValues; })
+      .enter().append("rect")
+      .attr("class", "bar")
+      .attr("width", x1.rangeBand())
+      .attr("x", function(d) { return x1(d.group); })
+      .attr("y", height)
+      .attr("height", 0)
+      .style("fill", function(d) { return colorScale(d.group); })
+      .on("mouseover", showTooltip)
+      .on("mousemove", moveTooltip)
+      .on("mouseout", hideTooltip)
+      .transition()
+      .duration(700)
+      .ease("cubic-out")
+      .attr("y", function(d) { return y(d.count); })
+      .attr("height", function(d) { return height - y(d.count); });
+
+    var legend = g.append("g")
+      .attr("class", "legend")
+      .attr("transform", "translate(" + (width + 35) + ",15)");
+
+    groups.forEach(function(group, i) {
+      var row = legend.append("g")
+        .attr("transform", "translate(0," + (i * 24) + ")");
+
+      row.append("rect")
+        .attr("width", 14)
+        .attr("height", 14)
+        .style("fill", colorScale(group));
+
+      row.append("text")
+        .attr("x", 20)
+        .attr("y", 12)
+        .text(group);
+    });
+  }
+
+  function showTooltip(d) {
+    var shownNames = d.names.length ? d.names.slice(0, 10).join(", ") : "No rabbits in this group";
+    var more = d.names.length > 10 ? " +" + (d.names.length - 10) + " more" : "";
+
+    tooltip
+      .style("display", "block")
+      .html(
+        "<strong>" + d.state + "</strong><br>" +
+        d.group + ": " + d.count + " rabbits<br>" +
+        "Includes: " + shownNames + more
+      );
+  }
+
+  function moveTooltip() {
+    tooltip
+      .style("left", (d3.event.pageX + 12) + "px")
+      .style("top", (d3.event.pageY - 20) + "px");
+  }
+
+  function hideTooltip() {
+    tooltip.style("display", "none");
+  }
+
+  update();
+
+  d3.select("#sexFilter").on("change", update);
+  d3.select("#breedFilter").on("change", update);
+
+});
+</script>
+
+</body>
+</html>
